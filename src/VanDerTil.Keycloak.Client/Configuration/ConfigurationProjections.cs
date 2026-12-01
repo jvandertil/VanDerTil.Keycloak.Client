@@ -9,6 +9,7 @@ internal static class ConfigurationProjections
         Id = configuration.RealmId,
         Realm = configuration.RealmId,
         DisplayName = configuration.DisplayName,
+        LoginTheme = configuration.LoginTheme,
         Enabled = configuration.Enabled ?? false,
         SsoSessionIdleTimeout = configuration.SsoSessionIdleTimeout,
         SsoSessionMaxLifespan = configuration.SsoSessionMaxLifespan,
@@ -90,6 +91,7 @@ internal static class ConfigurationProjections
             RevokeRefreshToken = desired.RevokeRefreshToken ?? existing.RevokeRefreshToken,
             RefreshTokenMaxReuse = desired.RefreshTokenMaxReuse ?? existing.RefreshTokenMaxReuse,
             DisplayName = desired.DisplayName ?? existing.DisplayName,
+            LoginTheme = desired.LoginTheme ?? existing.LoginTheme,
             Enabled = realm.Enabled ?? existing.Enabled,
         };
     }
