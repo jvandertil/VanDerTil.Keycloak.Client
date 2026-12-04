@@ -11,6 +11,7 @@ internal sealed class RealmConfiguration
 {
     internal required string RealmId { get; init; }
     internal string? DisplayName { get; init; }
+    internal string? LoginTheme { get; init; }
     internal bool? Enabled { get; init; }
     internal int? SsoSessionIdleTimeout { get; init; }
     internal int? SsoSessionMaxLifespan { get; init; }

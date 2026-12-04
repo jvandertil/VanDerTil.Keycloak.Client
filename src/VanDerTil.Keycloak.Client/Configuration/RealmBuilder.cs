@@ -9,6 +9,7 @@ public sealed class RealmBuilder
 {
     private readonly string _realmId;
     private string? _displayName;
+    private string? _loginTheme;
     private bool? _enabled;
     private int? _ssoSessionIdleTimeout;
     private int? _ssoSessionMaxLifespan;
@@ -87,6 +88,19 @@ public sealed class RealmBuilder
     }
 
     /// <summary>
+    /// Sets the realm's default login theme for clients that inherit it.
+    /// </summary>
+    /// <param name="themeName">The name of a login theme installed in Keycloak.</param>
+    /// <returns>The current builder.</returns>
+    public RealmBuilder WithLoginTheme(string themeName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(themeName);
+
+        _loginTheme = themeName;
+        return this;
+    }
+
+    /// <summary>
     /// Marks the realm as enabled so it can accept authentication and administration requests.
     /// </summary>
     /// <returns>The current builder.</returns>
@@ -151,6 +165,7 @@ public sealed class RealmBuilder
     internal RealmConfiguration Build() => new()
     {
         RealmId = _realmId, DisplayName = _displayName, Enabled = _enabled,
+        LoginTheme = _loginTheme,
         SsoSessionIdleTimeout = _ssoSessionIdleTimeout, SsoSessionMaxLifespan = _ssoSessionMaxLifespan,
         RevokeRefreshToken = _revokeRefreshToken, RefreshTokenMaxReuse = _refreshTokenMaxReuse,
         Clients = ConfigurationCopies.List(_clients.Select(client => client.Build())),
