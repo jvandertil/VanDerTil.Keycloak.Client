@@ -1,3 +1,5 @@
+using System.Linq;
+
 using VanDerTil.Keycloak.Client.Client.Representations;
 
 namespace VanDerTil.Keycloak.Client.Configuration;
@@ -45,7 +47,6 @@ internal static class ConfigurationProjections
         Name = configuration.Name,
         Protocol = "openid-connect",
         ProtocolMapper = configuration.ProtocolMapper,
-        ConsentRequired = false,
         Config = configuration.Config.Count > 0 ? new(configuration.Config) : null,
     };
 
@@ -103,7 +104,7 @@ internal static class ConfigurationProjections
 
         if (existing.Attributes is { Count: > 0 } || desired.Attributes is { Count: > 0 })
         {
-            mergedAttributes = new Dictionary<string, string>(existing.Attributes ?? []);
+            mergedAttributes = existing.Attributes?.ToDictionary() ?? [];
 
             if (desired.Attributes is not null)
             {
@@ -140,7 +141,6 @@ internal static class ConfigurationProjections
             Name = desired.Name ?? existing.Name,
             Protocol = desired.Protocol ?? existing.Protocol,
             ProtocolMapper = desired.ProtocolMapper ?? existing.ProtocolMapper,
-            ConsentRequired = desired.ConsentRequired,
             Config = desired.Config is { Count: > 0 } ? desired.Config : existing.Config,
         };
     }

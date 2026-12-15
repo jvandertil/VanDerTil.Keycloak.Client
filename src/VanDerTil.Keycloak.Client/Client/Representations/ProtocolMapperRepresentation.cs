@@ -13,7 +13,5 @@ internal class ProtocolMapperRepresentation
 
     public string? ProtocolMapper { get; set; }
 
-    public bool ConsentRequired { get; set; }
-
     public Dictionary<string, string>? Config { get; set; }
 }
