@@ -1,4 +1,6 @@
 using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -57,9 +59,22 @@ internal sealed class KeycloakFixture : IAsyncDisposable
 
     internal async Task<TClient> CreateClientAsync<TClient>() where TClient : class
     {
-        var token = await _services.GetRequiredService<OpenIdConnectAccessTokenProvider>()
-            .GetAccessTokenAsync(CancellationToken.None);
+        var token = await GetAccessTokenAsync();
         return _services.GetRequiredService<RefitClientFactory>().Create<TClient>(token);
+    }
+
+    internal Task<string> GetAccessTokenAsync()
+    {
+        return _services.GetRequiredService<OpenIdConnectAccessTokenProvider>()
+            .GetAccessTokenAsync(CancellationToken.None);
+    }
+
+    internal async Task<HttpClient> CreateAuthenticatedHttpClientAsync()
+    {
+        var httpClient = new HttpClient { BaseAddress = BaseAddress };
+        var token = await GetAccessTokenAsync();
+        httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return httpClient;
     }
 
     internal async Task<ClientRepresentation> GetClientAsync(string realmId, string clientId)
