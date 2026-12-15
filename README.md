@@ -273,7 +273,8 @@ config.AddRealm("my-app", realm =>
         client.AddRedirectUri(signInCallback);
         client.AddPostLogoutRedirectUri(signOutCallback);
         client.WithFullScopeAllowed(false);
-        foreach (var permission in permissions) client.AddRole(permission);
+        foreach (var permission in permissions) 
+            client.AddRole(permission);
         client.WithClientRoleScope("admin-web", permissions);
         // For realm roles, use client.WithRealmRoleScope("realm-role");
         client.AddProtocolMapper(ProtocolMapperBuilder.UserClientRolesToClaim("application-roles", "roles")
@@ -285,7 +286,9 @@ config.AddRealm("my-app", realm =>
         client.WithClientSessionIdleTimeout(TimeSpan.FromMinutes(35));
         client.WithClientSessionMaxLifespan(TimeSpan.FromHours(8));
     });
+
     realm.AddGroup("Developer", group => group.WithClientRoles("admin-web", permissions));
+
     // The caller owns environment checks and explicit seed opt-in.
     if (isLocalDevelopment && seedEnabled)
         realm.AddUser("developer", user => user.WithPassword(seedPassword).InGroup("Developer"));
