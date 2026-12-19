@@ -5,6 +5,7 @@ namespace VanDerTil.Keycloak.Client.Configuration;
 internal sealed class KeycloakConfigurator : IKeycloakConfigurator
 {
     private readonly RealmReconciler _realmReconciler;
+    private readonly KeyProviderReconciler _keyProviders;
     private readonly ClientReconciler _clientReconciler;
     private readonly ClientScopeReconciler _scopeReconciler;
     private readonly GroupReconciler _groupReconciler;
@@ -17,6 +18,7 @@ internal sealed class KeycloakConfigurator : IKeycloakConfigurator
         ArgumentNullException.ThrowIfNull(accessTokenProvider);
 
         _realmReconciler = new RealmReconciler(clientFactory);
+        _keyProviders = new KeyProviderReconciler(clientFactory);
         _clientReconciler = new ClientReconciler(clientFactory);
         _scopeReconciler = new ClientScopeReconciler(clientFactory);
         _groupReconciler = new GroupReconciler(clientFactory);
@@ -43,6 +45,7 @@ internal sealed class KeycloakConfigurator : IKeycloakConfigurator
     private async Task ConfigureRealmAsync(RealmConfiguration realm, string accessToken, CancellationToken cancellationToken)
     {
         await _realmReconciler.EnsureRealmAsync(realm, accessToken, cancellationToken).ConfigureAwait(false);
+        await _keyProviders.ReconcileAsync(realm, accessToken, cancellationToken).ConfigureAwait(false);
         await _realmReconciler.EnsureRolesAsync(realm.RealmId, realm.Roles, accessToken, cancellationToken).ConfigureAwait(false);
         var resolved = new ResolvedRealmResources();
         resolved = await _clientReconciler.ReconcileAsync(realm.RealmId, realm.Clients, accessToken, resolved, cancellationToken).ConfigureAwait(false);
