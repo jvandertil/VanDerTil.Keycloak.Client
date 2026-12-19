@@ -7,6 +7,7 @@ A fluent builder and provisioning engine for the Keycloak admin API. Configure r
 - **Fluent API** - Intuitive builder pattern for defining Keycloak configuration
 - **Idempotent Provisioning** - Safe to run multiple times; updates only what changed
 - **Multiple Authentication Modes** - Direct grant, client credentials, or custom token providers
+- **Realm Key Providers** - Generate signing and encryption keys, rotate providers, and explicitly retire old keys
 - **Protocol Mapper Support** - Built-in helpers for common OIDC/SAML mappers
 - **Dependency Injection Ready** - First-class support for ASP.NET Core DI
 - **Partial Updates** - Only updates configured properties; preserves manual changes
@@ -318,6 +319,23 @@ Rotation is a **realm-wide** Keycloak setting; other realm clients are affected.
 online sessions; this configuration does not request offline access. Durations require positive whole seconds within
 `Int32` range. Unspecified policy settings and unmodeled Keycloak representation fields survive partial updates.
 
+## Rotating realm keys
+
+Give each generation a unique name. Higher priority wins among active keys with the same algorithm and use. For example, rotate the default RS256 signer and add an AES-256 encryption provider inside a realm callback.
+
+```csharp
+realm
+    .AddKeyProvider("signing-2026", KeyProviderTemplate.Signing.RS256.Bits4096,
+        key => key.WithPriority(110).Active())
+    .ConfigureKeyProvider("rsa-generated", key => key.Passive())
+    .AddKeyProvider("encryption-2026", KeyProviderTemplate.Encryption.AES256,
+        key => key.WithPriority(110));
+```
+
+A passive provider can still verify old signatures or decrypt existing artifacts. Once dependent tokens, sessions and encrypted data have expired, use `ConfigureKeyProvider("rsa-generated", key => key.Disabled())` to prevent all use while retaining the component. In a later deployment, replace that declaration with `RemoveKeyProvider("rsa-generated")` to delete it permanently.
+
+Provisioning validates named providers before writing and checks active replacements before retiring keys. You decide when retirement is safe. You can retire an algorithm without a replacement. Adding a different algorithm leaves realm and client signing preferences unchanged.
+
 ## Authentication Setup Details
 
 ### Setting Up Client Credentials Authentication
@@ -433,6 +451,23 @@ The library does **not** automatically run provisioning. You control when it exe
 | `WithSsoSessionMaxLifespan(TimeSpan)` | Sets the realm SSO maximum lifespan |
 | `WithRefreshTokenRotation(bool, int)` | Sets realm-wide refresh-token rotation and max reuse |
 | `AddGroup(string, Action<GroupBuilder>)` | Adds/configures a top-level group |
+| `AddKeyProvider(name, template, configure?)` | Creates or reconciles a generated provider. Omitted settings reset to active and priority 0 on every run |
+| `ConfigureKeyProvider(name, configure)` | Changes only selected settings on an existing provider, including a Keycloak default |
+| `RemoveKeyProvider(name)` | Deletes the named provider if present |
+
+Provider names are case-sensitive and must be unique within the realm. Omitted providers are untouched. Changing a template requires a new provider name to avoid regenerating key material in place.
+
+### KeyProviderBuilder
+
+- `WithPriority(long)` accepts signed priorities, including Keycloak's fallback priority of -100.
+- `Active()` enables new operations. `Passive()` enables only verification and decryption. Both re-enable disabled providers.
+- `Disabled()` retains the component and prevents use. Select at most one state per declaration.
+
+### KeyProviderTemplate
+
+- Signing options include `Signing.RS256.Bits3072`, `Signing.RS256.Bits4096`, `Signing.ES384` (P-384) and `Signing.ES512` (P-521).
+- Symmetric encryption uses a shared AES secret of 128, 192 or 256 bits, for example `Encryption.AES256`.
+- Asymmetric encryption uses a public/private key pair with `Encryption.RsaOaep256.Bits3072` or `Encryption.RsaOaep256.Bits4096`.
 
 ### ClientBuilder
 

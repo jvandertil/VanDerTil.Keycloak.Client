@@ -18,6 +18,7 @@ public sealed class RealmBuilder
     private int? _refreshTokenMaxReuse;
     internal List<GroupBuilder> Groups { get; } = [];
 
+    private readonly List<KeyProviderConfiguration> _keyProviders = [];
     private readonly List<ClientBuilder> _clients = [];
     private readonly List<UserBuilder> _users = [];
     private readonly List<string> _roles = [];
@@ -162,12 +163,56 @@ public sealed class RealmBuilder
         return this;
     }
 
+    /// <summary>Creates or reconciles a generated key provider. Defaults to active at priority zero on every run.</summary>
+    public RealmBuilder AddKeyProvider(string name, KeyProviderTemplate template, Action<KeyProviderBuilder>? configure = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(template);
+        var key = new KeyProviderBuilder();
+        configure?.Invoke(key);
+        return Declare(new GeneratedKeyProviderConfiguration(name, template, key.Priority ?? 0, key.State ?? KeyProviderState.Active));
+    }
+
+    /// <summary>Changes only the specified settings of an existing provider, including a Keycloak default.</summary>
+    public RealmBuilder ConfigureKeyProvider(string name, Action<KeyProviderBuilder> configure)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(configure);
+        var key = new KeyProviderBuilder();
+        configure(key);
+        if (key.Priority is null && key.State is null)
+        {
+            throw new InvalidOperationException("Specify a priority or state for the key provider.");
+        }
+
+        return Declare(new ExistingKeyProviderConfiguration(name, key.Priority, key.State));
+    }
+
+    /// <summary>Deletes a provider if present. Wait until all artifacts that depend on the key have expired.</summary>
+    public RealmBuilder RemoveKeyProvider(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        return Declare(new RemovedKeyProviderConfiguration(name));
+    }
+
+    private RealmBuilder Declare(KeyProviderConfiguration declaration)
+    {
+        if (_keyProviders.Any(key => key.Name == declaration.Name))
+        {
+            throw new InvalidOperationException($"Key provider '{declaration.Name}' is declared more than once.");
+        }
+
+        _keyProviders.Add(declaration);
+        return this;
+    }
+
     internal RealmConfiguration Build() => new()
     {
         RealmId = _realmId, DisplayName = _displayName, Enabled = _enabled,
         LoginTheme = _loginTheme,
         SsoSessionIdleTimeout = _ssoSessionIdleTimeout, SsoSessionMaxLifespan = _ssoSessionMaxLifespan,
         RevokeRefreshToken = _revokeRefreshToken, RefreshTokenMaxReuse = _refreshTokenMaxReuse,
+        KeyProviders = ConfigurationCopies.List(_keyProviders),
         Clients = ConfigurationCopies.List(_clients.Select(client => client.Build())),
         Users = ConfigurationCopies.List(_users.Select(user => user.Build())),
         Groups = ConfigurationCopies.List(Groups.Select(group => group.Build())),

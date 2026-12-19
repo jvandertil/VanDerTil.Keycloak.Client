@@ -6,6 +6,9 @@ using VanDerTil.Keycloak.Client.Client.Representations;
 namespace VanDerTil.Keycloak.Client.Client;
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(ComponentRepresentation))]
+[JsonSerializable(typeof(List<ComponentRepresentation>))]
+[JsonSerializable(typeof(KeysRepresentation))]
 [JsonSerializable(typeof(ClientRepresentation))]
 [JsonSerializable(typeof(List<ClientRepresentation>))]
 [JsonSerializable(typeof(ClientSecretRepresentation))]
