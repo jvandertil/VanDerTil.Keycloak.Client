@@ -18,10 +18,11 @@ internal sealed class KeyProviderReconciler(RefitClientFactory factory)
             return;
         }
 
-        var api = factory.Create<IKeyProvidersResource>(token);
+        var keysApi = factory.Create<IKeysResource>(token);
+        var components = factory.Create<IComponentsResource>(token);
         try
         {
-            await ApplyAsync(api, realm.RealmId, realm.KeyProviders, cancellationToken).ConfigureAwait(false);
+            await ApplyAsync(keysApi, components, realm.RealmId, realm.KeyProviders, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is ApiException or JsonException)
         {
@@ -30,9 +31,14 @@ internal sealed class KeyProviderReconciler(RefitClientFactory factory)
         }
     }
 
-    private static async Task ApplyAsync(IKeyProvidersResource api, string realm, IReadOnlyList<KeyProviderConfiguration> declarations, CancellationToken ct)
+    private static async Task ApplyAsync(
+        IKeysResource keysApi,
+        IComponentsResource components,
+        string realm,
+        IReadOnlyList<KeyProviderConfiguration> declarations,
+        CancellationToken ct)
     {
-        var providers = await api.GetAllAsync(realm, ct).ConfigureAwait(false);
+        var providers = await keysApi.GetKeyProvidersAsync(realm, ct).ConfigureAwait(false);
         var creates = new List<GeneratedKeyProviderConfiguration>();
         var updates = new List<Change>();
         var removals = new List<string>();
@@ -66,7 +72,7 @@ internal sealed class KeyProviderReconciler(RefitClientFactory factory)
                 continue;
             }
 
-            var component = await api.GetAsync(realm, id, ct).ConfigureAwait(false);
+            var component = await components.GetAsync(realm, id, ct).ConfigureAwait(false);
             if (component.Name != name || component.Id != id || component.ProviderType != "org.keycloak.keys.KeyProvider")
             {
                 throw new InvalidOperationException($"Key provider '{name}' changed during discovery.");
@@ -86,20 +92,20 @@ internal sealed class KeyProviderReconciler(RefitClientFactory factory)
 
         foreach (var key in creates)
         {
-            await api.CreateAsync(realm, key.ToComponent(), ct).ConfigureAwait(false);
+            await components.CreateAsync(realm, key.ToComponent(), ct).ConfigureAwait(false);
         }
         foreach (var change in updates)
         {
-            await change.ApplyAsync(api, realm, retiring: false, ct).ConfigureAwait(false);
+            await change.ApplyAsync(components, realm, retiring: false, ct).ConfigureAwait(false);
         }
 
         if (expected.Count > 0)
         {
             if (creates.Count > 0)
             {
-                providers = await api.GetAllAsync(realm, ct).ConfigureAwait(false);
+                providers = await keysApi.GetKeyProvidersAsync(realm, ct).ConfigureAwait(false);
             }
-            var keys = await api.GetKeysAsync(realm, ct).ConfigureAwait(false);
+            var keys = await keysApi.GetKeysAsync(realm, ct).ConfigureAwait(false);
             foreach (var key in expected)
             {
                 key.Verify(keys, Resolve(providers, key.Name));
@@ -108,11 +114,11 @@ internal sealed class KeyProviderReconciler(RefitClientFactory factory)
 
         foreach (var change in updates)
         {
-            await change.ApplyAsync(api, realm, retiring: true, ct).ConfigureAwait(false);
+            await change.ApplyAsync(components, realm, retiring: true, ct).ConfigureAwait(false);
         }
         foreach (var id in removals)
         {
-            await api.DeleteAsync(realm, id, ct).ConfigureAwait(false);
+            await components.DeleteAsync(realm, id, ct).ConfigureAwait(false);
         }
     }
 
@@ -218,7 +224,7 @@ internal sealed class KeyProviderReconciler(RefitClientFactory factory)
             throw new InvalidOperationException($"Invalid state for key provider '{component.Name}'.");
         }
 
-        internal Task ApplyAsync(IKeyProvidersResource api, string realm, bool retiring, CancellationToken ct)
+        internal Task ApplyAsync(IComponentsResource components, string realm, bool retiring, CancellationToken ct)
         {
             var priority = retiring ? _reduction : _increase;
             var state = retiring ? _demotion : _promotion;
@@ -234,7 +240,7 @@ internal sealed class KeyProviderReconciler(RefitClientFactory factory)
             {
                 _component.SetState(target);
             }
-            return api.UpdateAsync(realm, _component.Id!, _component, ct);
+            return components.UpdateAsync(realm, _component.Id!, _component, ct);
         }
     }
 }

@@ -15,13 +15,15 @@ public sealed class KeyProviderTests
 {
     private readonly string _realm = KeycloakFixture.CreateUniqueRealmId();
     private KeycloakFixture _fixture = null!;
-    private IKeyProvidersResource _api = null!;
+    private IKeysResource _keys = null!;
+    private IComponentsResource _components = null!;
 
     [TestInitialize]
     public async Task InitializeAsync()
     {
         _fixture = await KeycloakFixture.GetAsync();
-        _api = await _fixture.CreateClientAsync<IKeyProvidersResource>();
+        _keys = await _fixture.CreateClientAsync<IKeysResource>();
+        _components = await _fixture.CreateClientAsync<IComponentsResource>();
     }
 
     [TestMethod]
@@ -43,12 +45,12 @@ public sealed class KeyProviderTests
         }
 
         await _fixture.ConfigureRealmAsync(_realm, Configure);
-        var original = await _api.GetKeysAsync(_realm);
+        var original = await _keys.GetKeysAsync(_realm);
         await _fixture.ConfigureRealmAsync(_realm, Configure);
         await _fixture.ConfigureRealmAsync(_realm, realm => realm.AddKeyProvider("key-0", templates[0]));
 
-        var components = await _api.GetAllAsync(_realm);
-        var current = await _api.GetKeysAsync(_realm);
+        var components = await _keys.GetKeyProvidersAsync(_realm);
+        var current = await _keys.GetKeysAsync(_realm);
         for (var i = 0; i < templates.Length; i++)
         {
             var template = templates[i];
@@ -68,27 +70,27 @@ public sealed class KeyProviderTests
     public async Task Default_provider_can_be_retired_reenabled_and_explicitly_removed()
     {
         await _fixture.ConfigureRealmAsync(_realm, r => r.Enabled());
-        var component = (await _api.GetAllAsync(_realm)).Single(c => c.Name == "rsa-generated");
-        var kid = (await _api.GetKeysAsync(_realm)).Keys.Single(k => k.ProviderId == component.Id).Kid;
+        var component = (await _keys.GetKeyProvidersAsync(_realm)).Single(c => c.Name == "rsa-generated");
+        var kid = (await _keys.GetKeysAsync(_realm)).Keys.Single(k => k.ProviderId == component.Id).Kid;
         Task Change(Action<KeyProviderBuilder> configure) =>
             _fixture.ConfigureRealmAsync(_realm, r => r.ConfigureKeyProvider(component.Name, configure));
 
         await Change(k => k.WithPriority(-100).Disabled());
-        (await _api.GetAsync(_realm, component.Id!)).Config["enabled"].Single().ShouldBe("false");
+        (await _components.GetAsync(_realm, component.Id!)).Config["enabled"].Single().ShouldBe("false");
         await Change(k => k.Passive());
-        var passive = (await _api.GetKeysAsync(_realm)).Keys.Single(k => k.ProviderId == component.Id);
+        var passive = (await _keys.GetKeysAsync(_realm)).Keys.Single(k => k.ProviderId == component.Id);
         passive.Status.ShouldBe("PASSIVE");
         passive.Kid.ShouldBe(kid);
         await Change(k => k.Disabled());
         await Change(k => k.Active());
-        var active = (await _api.GetKeysAsync(_realm)).Keys.Single(k => k.ProviderId == component.Id);
+        var active = (await _keys.GetKeysAsync(_realm)).Keys.Single(k => k.ProviderId == component.Id);
         active.Status.ShouldBe("ACTIVE");
         active.Kid.ShouldBe(kid);
-        (await _api.GetAsync(_realm, component.Id!)).Config["priority"].Single().ShouldBe("-100");
+        (await _components.GetAsync(_realm, component.Id!)).Config["priority"].Single().ShouldBe("-100");
 
         await _fixture.ConfigureRealmAsync(_realm, r => r.RemoveKeyProvider(component.Name));
         await _fixture.ConfigureRealmAsync(_realm, r => r.RemoveKeyProvider(component.Name));
-        (await _api.GetAllAsync(_realm)).Any(c => c.Id == component.Id).ShouldBeFalse();
+        (await _keys.GetKeyProvidersAsync(_realm)).Any(c => c.Id == component.Id).ShouldBeFalse();
     }
 
     [TestMethod]
@@ -97,7 +99,7 @@ public sealed class KeyProviderTests
         var signIn = await SignInScenario.CreateAsync(_fixture);
         using var tokens = await signIn.LoginAsync();
         var token = tokens.RootElement.GetProperty("access_token").GetString()!;
-        var original = (await _api.GetKeysAsync(signIn.RealmId)).Active["RS256"];
+        var original = (await _keys.GetKeysAsync(signIn.RealmId)).Active["RS256"];
 
         await _fixture.ConfigureRealmAsync(signIn.RealmId, r => r
             .ConfigureKeyProvider("rsa-generated", k => k.Passive())
@@ -105,7 +107,7 @@ public sealed class KeyProviderTests
 
         using var user = await signIn.GetUserInfoAsync(token);
         using var renewed = await signIn.LoginAsync();
-        var selected = (await _api.GetKeysAsync(signIn.RealmId)).Active["RS256"];
+        var selected = (await _keys.GetKeysAsync(signIn.RealmId)).Active["RS256"];
         selected.ShouldNotBe(original);
         ReadKid(token).ShouldBe(original);
         ReadKid(renewed.RootElement.GetProperty("access_token").GetString()!).ShouldBe(selected);
@@ -131,14 +133,14 @@ public sealed class KeyProviderTests
         response.EnsureSuccessStatusCode();
         var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("KC_RESTART=", StringComparison.Ordinal)).Split(';')[0];
         cookie.Count(c => c == '.').ShouldBe(4);
-        var original = (await _api.GetKeysAsync(signIn.RealmId)).Active["AES"];
+        var original = (await _keys.GetKeysAsync(signIn.RealmId)).Active["AES"];
         var action = Regex.Match(await response.Content.ReadAsStringAsync(), "<form[^>]*action=\"([^\"]+)\"").Groups[1].Value;
 
         await _fixture.ConfigureRealmAsync(signIn.RealmId, r => r
             .AddKeyProvider("next", KeyProviderTemplate.Encryption.AES256, k => k.WithPriority(120))
             .ConfigureKeyProvider("original", k => k.Passive()));
 
-        (await _api.GetKeysAsync(signIn.RealmId)).Active["AES"].ShouldNotBe(original);
+        (await _keys.GetKeysAsync(signIn.RealmId)).Active["AES"].ShouldNotBe(original);
         // With the session cookie gone, Keycloak must recover the client from KC_RESTART.
         var uri = new Uri(WebUtility.HtmlDecode(action));
         uri.GetLeftPart(UriPartial.Authority).ShouldBe(http.BaseAddress!.GetLeftPart(UriPartial.Authority));

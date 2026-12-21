@@ -13,6 +13,7 @@ internal static class KeyProviderProjections
         {
             Name = key.Name,
             ProviderId = template.ProviderId,
+            ProviderType = "org.keycloak.keys.KeyProvider",
             Config = new()
             {
                 [template.Parameter] = [template.Value],

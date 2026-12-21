@@ -9,7 +9,7 @@ internal sealed class ComponentRepresentation
     public string? Id { get; init; }
     public required string Name { get; init; }
     public required string ProviderId { get; init; }
-    public string ProviderType { get; init; } = "org.keycloak.keys.KeyProvider";
+    public required string ProviderType { get; init; }
     public required Dictionary<string, string[]> Config { get; init; }
 
     [JsonExtensionData]

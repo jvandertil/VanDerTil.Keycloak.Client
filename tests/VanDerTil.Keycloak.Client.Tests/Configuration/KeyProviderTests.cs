@@ -84,6 +84,19 @@ public sealed class KeyProviderTests
         """;
 
     [TestMethod]
+    public async Task Missing_component_type_blocks_updates()
+    {
+        using var api = new AdminApi
+        {
+            Detail = """{"id":"1","name":"old","providerId":"aes-generated","config":{}}""",
+        };
+
+        await Should.ThrowAsync<InvalidOperationException>(() =>
+            api.ApplyAsync(realm => realm.ConfigureKeyProvider("old", key => key.Passive())));
+        api.Writes.ShouldBeEmpty();
+    }
+
+    [TestMethod]
     public async Task Partial_update_preserves_full_component_and_masked_secret()
     {
         using var api = new AdminApi();
@@ -145,7 +158,7 @@ public sealed class KeyProviderTests
     public async Task Retry_verifies_existing_replacement_before_deleting_retired_key(
         string algorithm, string use, string status, string selected, int priority)
     {
-        const string Retired = """{"id":"2","name":"retired","providerId":"aes-generated","config":{}}""";
+        const string Retired = """{"id":"2","name":"retired","providerId":"aes-generated","providerType":"org.keycloak.keys.KeyProvider","config":{}}""";
         using var api = new AdminApi
         {
             Components = $"[{Old},{Retired}]",
