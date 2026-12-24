@@ -1,16 +1,30 @@
 # VanDerTil.Keycloak.Client
 
-A fluent builder and provisioning engine for the Keycloak admin API. Configure realms, clients, users, roles, and protocol mappers with a desired state configuration approach. Supports idempotent provisioning for reliable infrastructure-as-code workflows.
+Define Keycloak configuration alongside your application code with a strongly typed, fluent C# API. Provision Keycloak for local development, integration tests and production deployments.
+
+## Scope
+
+You choose when to run provisioning and which resources to configure. Each run reads the relevant Keycloak
+state and applies your declarations. You can use the same library with a local Keycloak instance hosted by
+Aspire, a test container or an existing production server.
+
+The library leaves omitted resources alone. For example, omitting a key provider keeps it in the realm.
+Deleting it requires an explicit `RemoveKeyProvider` call. For settings on a resource you configure,
+see [Partial updates](#partial-updates).
+
+The library keeps no persistent infrastructure state, tracks no resource ownership and provides no change
+plans or drift reports. If your team needs infrastructure lifecycle management, consider the
+[official Keycloak Terraform provider](https://github.com/keycloak/terraform-provider-keycloak).
 
 ## Features
 
 - **Fluent API** - Intuitive builder pattern for defining Keycloak configuration
-- **Idempotent Provisioning** - Safe to run multiple times; updates only what changed
+- **Idempotent Provisioning** - Repeat provisioning without duplicating resources
 - **Multiple Authentication Modes** - Direct grant, client credentials, or custom token providers
 - **Realm Key Providers** - Generate signing and encryption keys, rotate providers, and explicitly retire old keys
 - **Protocol Mapper Support** - Built-in helpers for common OIDC/SAML mappers
 - **Dependency Injection Ready** - First-class support for ASP.NET Core DI
-- **Partial Updates** - Only updates configured properties; preserves manual changes
+- **Partial Updates** - Leave unmanaged settings in Keycloak
 
 ## Installation
 
@@ -383,13 +397,13 @@ The library is designed for safe repeated execution:
 - **User role assignments** only add missing roles (never remove)
 - **Managed group-role and client-scope mappings** reconcile additions and removals for explicitly named clients
 
-### Partial Updates (No Drift Detection)
+### Partial updates
 
-**Important:** The library performs *partial updates* — it only modifies properties you explicitly configure. `Add*`
-methods accumulate desired additions; they do not imply that omitted items should be removed. This naming distinguishes
-them from replacement-style `With*` settings such as `WithClientRoleScope`.
+Manual changes outside the settings you manage are preserved. A later run can overwrite manual changes
+to managed settings, including values supplied by builder defaults.
 
-**Example:**
+For example, calling `AddRedirectUri` multiple times builds the complete list of redirect URIs for that client.
+
 ```csharp
 realm.AddClient("my-client", client =>
 {
@@ -397,13 +411,8 @@ realm.AddClient("my-client", client =>
 });
 ```
 
-If someone manually adds a second redirect URI in Keycloak (`https://app.example.com/callback2`), the provisioning **will not remove it**. This is by design for flexibility.
-
-**Implications:**
-- ✅ Safe to provision incrementally
-- ✅ Manual Keycloak changes are preserved
-- ⚠️ No automatic cleanup of unmanaged properties
-- ⚠️ No drift detection or reporting (future feature)
+This configuration replaces the client's redirect URI list with the single URI shown. To preserve the
+existing list, omit all `AddRedirectUri` calls for that client.
 
 ### When Provisioning Runs
 
@@ -431,7 +440,7 @@ The library does **not** automatically run provisioning. You control when it exe
 1. Obtain admin access token (via configured authentication mode)
 2. Build desired state from fluent configuration
 3. Fetch existing Keycloak state
-4. Calculate diff and apply changes:
+4. Apply the declared configuration
    - Create missing realms/clients/users
    - Update existing resources (merge semantics)
    - Assign roles that aren't already assigned
@@ -546,7 +555,3 @@ MIT License - see [LICENSE](LICENSE) for details
 ## Changelog
 
 See GitHub release for release notes.
-
----
-
-**Positioning:** Think of this as "Terraform-like provisioning for Keycloak using .NET" — declarative, idempotent infrastructure-as-code.

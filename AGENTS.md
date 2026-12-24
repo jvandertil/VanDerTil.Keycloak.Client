@@ -1,7 +1,15 @@
 # Agent instructions for VanDerTil.Keycloak.Client
 
 ## Project purpose
-This repository is a .NET 11 class library for provisioning Keycloak realms, clients, users, roles, and protocol mappers through the Keycloak admin API.
+This .NET 11 library lets applications define Keycloak configuration in C# and provision it through the
+admin API. Local development, integration testing and production deployments are all in scope.
+
+## Scope for implementation and review
+- Follow the [provisioning scope](README.md#scope) when proposing features, reviewing changes and writing documentation.
+- Keep provisioning caller-initiated and idempotent. Compare current Keycloak state with declarations as needed for safe, repeatable updates.
+- Preserve unmanaged settings and omitted resources. Require an explicit operation for deletion. A declared replacement list or mapping may remove entries within its documented scope.
+- Do not propose or implement full infrastructure reconciliation, automatic pruning of omitted resources, drift detection or reporting, persistent infrastructure state, ownership tracking or general-purpose change planning. These are outside the library's scope, including for production use.
+- Keep resource-specific validation and ordering safeguards, such as verifying replacement keys before retiring old ones.
 
 ## Build, test, and validation
 - Build from the repository root:
