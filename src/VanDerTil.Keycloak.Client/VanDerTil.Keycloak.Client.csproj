@@ -4,11 +4,11 @@
     <PackageId>VanDerTil.Keycloak.Client</PackageId>
     <Version>4.1.0</Version>
     <Authors>Jos van der Til</Authors>
-    <Description>A fluent builder and provisioning engine for the Keycloak admin API. Configure realms, clients, users, roles, and protocol mappers with a desired state configuration approach. Supports idempotent provisioning for reliable infrastructure-as-code workflows.</Description>
+    <Description>Define Keycloak configuration alongside your application code with a strongly typed, fluent C# API. Provision Keycloak for local development, integration tests and production deployments.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/jvandertil/VanDerTil.Keycloak.Client</RepositoryUrl>
     <PackageProjectUrl>https://github.com/jvandertil/VanDerTil.Keycloak.Client</PackageProjectUrl>
-    <PackageTags>keycloak;admin-api;identity;authentication;authorization;openid-connect;oidc;fluent-api;infrastructure-as-code;provisioning</PackageTags>
+    <PackageTags>keycloak;admin-api;identity;authentication;authorization;openid-connect;oidc;fluent-api;provisioning</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
