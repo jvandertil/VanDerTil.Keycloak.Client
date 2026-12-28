@@ -32,6 +32,41 @@ plans or drift reports. If your team needs infrastructure lifecycle management, 
 dotnet add package VanDerTil.Keycloak.Client
 ```
 
+## Provision Keycloak from an Aspire AppHost
+
+For local development, reference `VanDerTil.Keycloak.Aspire.Hosting` in your .NET 11 AppHost.
+The preview package includes the client and the Aspire 17 Keycloak hosting integration.
+Use `WithProvisioning` on the Keycloak resource to reuse your C# configuration without maintaining a realm export.
+
+```csharp
+using Aspire.Hosting;
+
+var builder = DistributedApplication.CreateBuilder(args);
+
+var keycloak = builder.AddKeycloak("identity")
+    .WithProvisioning((configurator, ct) => configurator.ConfigureAsync(config =>
+    {
+        config.AddRealm("shop", realm => realm.Enabled().AddRole("Manager"));
+    }, ct));
+
+builder.AddProject<Projects.Web>("web")
+    .WithReference(keycloak)
+    .WaitFor(keycloak);
+
+builder.Build().Run();
+```
+
+Replace `Projects.Web` with your application project. The callback receives the existing
+`IKeycloakConfigurator` and a cancellation token. If you already have a configuration method,
+pass it directly to `configurator.ConfigureAsync(ConfigureIdentity, ct)`.
+
+Aspire invokes the callback when Keycloak first becomes ready. The extension resolves the allocated
+endpoint and bootstrap administrator credentials from that resource. Await all work inside the callback
+so applications using `WaitFor(keycloak)` wait for provisioning to finish. A failed callback fails readiness.
+
+The callback runs in the AppHost during local execution. Publishing does not deploy a provisioning job.
+For production deployments, invoke the core client separately with the appropriate credentials.
+
 ## Quick Start
 
 ### 1. Configure Authentication

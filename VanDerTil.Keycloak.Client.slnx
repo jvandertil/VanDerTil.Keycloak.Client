@@ -8,6 +8,7 @@
     <File Path="NuGet.Config" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/VanDerTil.Keycloak.Aspire.Hosting/VanDerTil.Keycloak.Aspire.Hosting.csproj" />
     <File Path="src/.editorconfig" />
     <Project Path="src/VanDerTil.Keycloak.Client/VanDerTil.Keycloak.Client.csproj" />
   </Folder>

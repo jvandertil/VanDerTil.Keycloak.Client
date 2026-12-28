@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0-preview.1</Version>
+    <Authors>Jos van der Til</Authors>
+    <Description>Provision Aspire-hosted Keycloak resources from the AppHost using the VanDerTil.Keycloak.Client configurator.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/jvandertil/VanDerTil.Keycloak.Client</RepositoryUrl>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../VanDerTil.Keycloak.Client/VanDerTil.Keycloak.Client.csproj" />
+    <PackageReference Include="Aspire.Hosting.Keycloak" Version="17.0.2-preview.1.26615.6" />
+    <!-- Override Aspire 17.0.2 dependency affected by GHSA-r5w3-c3gf-w53h. -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

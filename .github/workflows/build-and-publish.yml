@@ -62,5 +62,8 @@ jobs:
       - name: Pack
         run: dotnet pack src/VanDerTil.Keycloak.Client/VanDerTil.Keycloak.Client.csproj --configuration Release --nologo --no-build --output ./nupkg
 
+      - name: Pack Aspire hosting integration
+        run: dotnet pack src/VanDerTil.Keycloak.Aspire.Hosting/VanDerTil.Keycloak.Aspire.Hosting.csproj --configuration Release --nologo --no-build --output ./nupkg
+
       - name: Publish to GitHub Packages
-        run: dotnet nuget push ./nupkg/*.nupkg --api-key ${{ secrets.GITHUB_TOKEN }} --source https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json --skip-duplicate
+        run: dotnet nuget push "./nupkg/*.nupkg" --api-key ${{ secrets.GITHUB_TOKEN }} --source https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json --skip-duplicate

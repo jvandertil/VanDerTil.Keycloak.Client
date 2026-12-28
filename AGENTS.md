@@ -31,7 +31,7 @@ admin API. Local development, integration testing and production deployments are
 - The Keycloak fixture is lazy and assembly-scoped: it starts on first integration-test use and is disposed in `[AssemblyCleanup]`. Keep unit-only test runs independent of Docker.
 
 ## High-level architecture
-- The solution is intentionally small: one project under `src/VanDerTil.Keycloak.Client`.
+- Keep the core client in `src/VanDerTil.Keycloak.Client` free of Aspire dependencies. The optional AppHost integration in `src/VanDerTil.Keycloak.Aspire.Hosting` supplies the existing configurator to a resource-ready callback.
 - The public configuration surface is builder-based in `src/VanDerTil.Keycloak.Client/Configuration/`:
   - `KeycloakConfigurationBuilder` is the top-level entry point.
   - `RealmBuilder` owns clients, users, and roles for a single realm.
